@@ -13,6 +13,20 @@ import { id as idLocale } from 'date-fns/locale';
 import { Combobox } from '@/components/ui/combobox';
 import { Search, UserMinus, UserPlus, Loader2 } from 'lucide-react';
 
+function getScheduleDateKey(dateValue: string) {
+    const scheduleDate = new Date(dateValue);
+    return `${scheduleDate.getUTCFullYear()}-${String(scheduleDate.getUTCMonth() + 1).padStart(2, '0')}-${String(scheduleDate.getUTCDate()).padStart(2, '0')}`;
+}
+
+type ScheduleWithUserName = RondaSchedule & {
+    userName: string;
+};
+
+type ReplacementConflict = {
+    type: 'replacement' | 'own-schedule';
+    schedule: RondaSchedule;
+};
+
 export function ReplacementManagement() {
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -30,7 +44,7 @@ export function ReplacementManagement() {
 
     const usersMap = useMemo(() => new Map(allUsers?.map((user) => [user.id, user])), [allUsers]);
 
-    const schedulesForMonth = useMemo(() => {
+    const schedulesForMonth = useMemo<ScheduleWithUserName[]>(() => {
         if (!allSchedules || !usersMap.size) return [];
         const [year, month] = selectedMonth.split('-').map(Number);
         
@@ -55,22 +69,94 @@ export function ReplacementManagement() {
         return mapped.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     }, [allSchedules, usersMap, selectedMonth, searchQuery]);
 
-    const replacementOptions = useMemo(() => {
+    const getReplacementConflicts = (schedule: ScheduleWithUserName, replacementUserId?: string | null): ReplacementConflict[] => {
+        if (!replacementUserId || !allSchedules) return [];
+
+        const selectedDateKey = getScheduleDateKey(schedule.date);
+        return allSchedules.filter((item) => (
+            item.id !== schedule.id &&
+            getScheduleDateKey(item.date) === selectedDateKey &&
+            item.replacementUserId === replacementUserId
+        )).map((item) => ({
+            type: 'replacement' as const,
+            schedule: item,
+        }));
+    };
+
+    const getOwnScheduleConflicts = (schedule: ScheduleWithUserName, replacementUserId?: string | null): ReplacementConflict[] => {
+        if (!replacementUserId || !allSchedules) return [];
+
+        const selectedDateKey = getScheduleDateKey(schedule.date);
+        return allSchedules.filter((item) => (
+            item.id !== schedule.id &&
+            getScheduleDateKey(item.date) === selectedDateKey &&
+            item.userId === replacementUserId
+        )).map((item) => ({
+            type: 'own-schedule' as const,
+            schedule: item,
+        }));
+    };
+
+    const getAllReplacementConflicts = (schedule: ScheduleWithUserName, replacementUserId?: string | null) => {
+        return [
+            ...getReplacementConflicts(schedule, replacementUserId),
+            ...getOwnScheduleConflicts(schedule, replacementUserId),
+        ];
+    };
+
+    const schedulesWithReplacementConflicts = useMemo(() => {
+        return schedulesForMonth.filter((schedule) => getAllReplacementConflicts(schedule, schedule.replacementUserId).length > 0);
+    }, [schedulesForMonth, allSchedules]);
+
+    const buildReplacementOptions = (schedule: ScheduleWithUserName) => {
         if (!allUsers) return [];
+
         return [
             { value: 'clear', label: '--- Hapus Pengganti (Kembali ke Asli) ---' },
-            ...allUsers.map(u => ({ 
-                value: u.id, 
-                label: `${u.name} (${u.role === 'backup' ? 'Backup' : u.address})` 
-            }))
-        ];
-    }, [allUsers]);
+            ...allUsers
+                .filter((user) => {
+                    const conflicts = getAllReplacementConflicts(schedule, user.id);
+                    return conflicts.length === 0 || user.id === schedule.replacementUserId;
+                })
+                .map((user) => {
+                    const conflicts = getAllReplacementConflicts(schedule, user.id);
+                    const hasOwnScheduleConflict = conflicts.some((conflict) => conflict.type === 'own-schedule');
+                    const hasReplacementConflict = conflicts.some((conflict) => conflict.type === 'replacement');
+                    const statusSuffix = hasOwnScheduleConflict
+                        ? ' — sudah ronda di tanggal ini'
+                        : hasReplacementConflict
+                        ? ' — sudah dipakai di tanggal ini'
+                        : '';
 
-    const handleReplacementChange = (schedule: any, newReplacementId: string) => {
+                    return {
+                        value: user.id,
+                        label: `${user.name} (${user.role === 'backup' ? 'Backup' : user.address})${statusSuffix}`,
+                    };
+                })
+        ];
+    };
+
+    const handleReplacementChange = (schedule: ScheduleWithUserName, newReplacementId: string) => {
         if (!firestore) return;
         
         const isClearing = newReplacementId === 'clear' || !newReplacementId;
         const replacementUser = isClearing ? null : allUsers?.find(u => u.id === newReplacementId);
+
+        if (!isClearing) {
+            const conflictingSchedules = getAllReplacementConflicts(schedule, newReplacementId);
+            if (conflictingSchedules.length > 0) {
+                const formattedDate = format(new Date(schedule.date), 'dd MMMM yyyy', { locale: idLocale });
+                const hasOwnScheduleConflict = conflictingSchedules.some((conflict) => conflict.type === 'own-schedule');
+                toast({
+                    title: hasOwnScheduleConflict ? 'Warga Sudah Ada Jadwal' : 'Pengganti Sudah Dipakai',
+                    description: hasOwnScheduleConflict
+                        ? `${replacementUser?.name || 'Warga terpilih'} sudah punya jadwal ronda pada ${formattedDate}. Silakan pilih nama lain agar tidak bentrok satu malam.`
+                        : `${replacementUser?.name || 'Warga terpilih'} sudah menjadi pengganti pada ${formattedDate}. Silakan pilih nama lain agar tidak bentrok.`,
+                    variant: 'destructive',
+                });
+                return;
+            }
+        }
         
         const scheduleRef = doc(firestore, 'users', schedule.userId, 'rondaSchedules', schedule.id);
         
@@ -112,6 +198,11 @@ export function ReplacementManagement() {
                             </div>
                         </div>
                     </div>
+                    {schedulesWithReplacementConflicts.length > 0 && (
+                        <div className="rounded-4 border border-warning-subtle bg-warning bg-opacity-10 px-4 py-3 text-sm text-warning-emphasis shadow-sm">
+                            Ada <span className="fw-semibold">{schedulesWithReplacementConflicts.length}</span> jadwal di bulan ini yang masih bentrok. Silakan cek baris yang bertanda <span className="fw-semibold">Bentrok pengganti</span>.
+                        </div>
+                    )}
                     <div className="grid sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <label className="text-sm font-medium">Pilih Bulan</label>
@@ -161,10 +252,15 @@ export function ReplacementManagement() {
                                                 </div>
                                             </TableCell>
                                             <TableCell>
+                                                {getAllReplacementConflicts(s, s.replacementUserId).length > 0 && (
+                                                    <div className="mb-2 rounded-4 border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                                                        Bentrok pengganti: nama ini sudah dipakai atau sudah punya jadwal ronda lain di tanggal yang sama.
+                                                    </div>
+                                                )}
                                                 <Combobox 
                                                     value={s.replacementUserId || ''} 
                                                     onValueChange={(id) => handleReplacementChange(s, id)}
-                                                    options={replacementOptions}
+                                                    options={buildReplacementOptions(s)}
                                                     placeholder="Pilih warga pengganti..."
                                                     searchPlaceholder="Cari nama warga/backup..."
                                                 />
