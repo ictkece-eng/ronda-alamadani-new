@@ -257,24 +257,80 @@ export function GenerateScheduleForm() {
                                 .filter(u => !assignedUserIds.has(u.id))
                                 .sort(() => Math.random() - 0.5);
 
+                        // 1. Pass 1: Prioritize filling days that already have exactly 1 participant (e.g. locked requests)
                         for (let d = 0; d < daysInMonth; d++) {
-                            while (dailyAssignments[d].length < 2 && dailyAssignments[d].length < MAX_PARTICIPANTS_PER_DAY && remainingWarga.length > 0) {
-                                        const candidate = remainingWarga.pop();
-                                        if (candidate) {
-                                                dailyAssignments[d].push({ userId: candidate.id, name: candidate.name });
-                                                assignedUserIds.add(candidate.id);
-                                        }
+                            if (dailyAssignments[d].length === 1 && remainingWarga.length > 0) {
+                                const candidate = remainingWarga.pop();
+                                if (candidate) {
+                                    dailyAssignments[d].push({ userId: candidate.id, name: candidate.name });
+                                    assignedUserIds.add(candidate.id);
                                 }
+                            }
                         }
 
+                        // 2. Pass 2: Fill empty days up to 2 participants, ensuring we don't create a day with just 1
                         for (let d = 0; d < daysInMonth; d++) {
-                            while (dailyAssignments[d].length < MAX_PARTICIPANTS_PER_DAY && remainingWarga.length > 0) {
-                                        const candidate = remainingWarga.pop();
-                                        if (candidate) {
-                                                dailyAssignments[d].push({ userId: candidate.id, name: candidate.name });
-                                                assignedUserIds.add(candidate.id);
-                                        }
+                            while (dailyAssignments[d].length < 2 && remainingWarga.length > 0) {
+                                if (dailyAssignments[d].length === 0 && remainingWarga.length < 2) {
+                                    break; // Stop filling this day to avoid leaving 1 person alone
                                 }
+                                const candidate = remainingWarga.pop();
+                                if (candidate) {
+                                    dailyAssignments[d].push({ userId: candidate.id, name: candidate.name });
+                                    assignedUserIds.add(candidate.id);
+                                }
+                            }
+                        }
+
+                        // 3. Pass 3: Distribute any remaining people to days that already have at least 2 people
+                        for (let d = 0; d < daysInMonth; d++) {
+                            while (dailyAssignments[d].length >= 2 && dailyAssignments[d].length < MAX_PARTICIPANTS_PER_DAY && remainingWarga.length > 0) {
+                                const candidate = remainingWarga.pop();
+                                if (candidate) {
+                                    dailyAssignments[d].push({ userId: candidate.id, name: candidate.name });
+                                    assignedUserIds.add(candidate.id);
+                                }
+                            }
+                        }
+
+                        // 4. Pass 4: Fix any days that somehow still have exactly 1 participant (edge cases)
+                        for (let d = 0; d < daysInMonth; d++) {
+                            if (dailyAssignments[d].length === 1) {
+                                const aloneParticipant = dailyAssignments[d][0];
+                                
+                                if (!aloneParticipant.isLocked) {
+                                    // Move this person to another day that has 2 people (making it 3)
+                                    const targetDay = dailyAssignments.findIndex(day => day.length >= 2 && day.length < MAX_PARTICIPANTS_PER_DAY);
+                                    if (targetDay !== -1) {
+                                        const p = dailyAssignments[d].pop();
+                                        if (p) dailyAssignments[targetDay].push(p);
+                                        continue;
+                                    }
+                                }
+                                
+                                // If locked, or no target day found, bring someone here from a day with 3 people
+                                let borrowed = false;
+                                const dayWith3 = dailyAssignments.findIndex(day => day.length > 2);
+                                if (dayWith3 !== -1) {
+                                    const movableIndex = dailyAssignments[dayWith3].findIndex(p => !p.isLocked);
+                                    if (movableIndex !== -1) {
+                                        const p = dailyAssignments[dayWith3].splice(movableIndex, 1)[0];
+                                        dailyAssignments[d].push(p);
+                                        borrowed = true;
+                                    }
+                                }
+                                
+                                // Last resort: double schedule someone to accompany them
+                                if (!borrowed) {
+                                    const availableToDouble = allParticipants.find(p => !dailyAssignments[d].some(existing => existing.userId === p.id));
+                                    if (availableToDouble) {
+                                        dailyAssignments[d].push({
+                                            userId: availableToDouble.id,
+                                            name: availableToDouble.name
+                                        });
+                                    }
+                                }
+                            }
                         }
 
                         const newSchedule: GeneratedSchedule[] = dailyAssignments.map((participants, i) => {
