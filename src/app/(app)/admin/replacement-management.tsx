@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, collectionGroup, doc } from 'firebase/firestore';
 import { logAdminActivity } from '@/lib/audit-logger';
@@ -33,10 +33,12 @@ export function ReplacementManagement() {
     const firestore = useFirestore();
     const { user } = useUser();
     const { toast } = useToast();
-    const [selectedMonth, setSelectedMonth] = useState(() => {
+    const [selectedMonth, setSelectedMonth] = useState<string>('');
+    
+    useEffect(() => {
         const today = new Date();
-        return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    });
+        setSelectedMonth(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`);
+    }, []);
     const [searchQuery, setSearchQuery] = useState('');
 
     const schedulesQuery = useMemoFirebase(() => (firestore ? collectionGroup(firestore, 'rondaSchedules') : null), [firestore]);
@@ -48,7 +50,7 @@ export function ReplacementManagement() {
     const usersMap = useMemo(() => new Map(allUsers?.map((user) => [user.id, user])), [allUsers]);
 
     const schedulesForMonth = useMemo<ScheduleWithUserName[]>(() => {
-        if (!allSchedules || !usersMap.size) return [];
+        if (!allSchedules || !usersMap.size || !selectedMonth) return [];
         const [year, month] = selectedMonth.split('-').map(Number);
         
         let filtered = allSchedules.filter(s => {
