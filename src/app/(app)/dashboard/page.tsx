@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -26,7 +26,8 @@ import { id } from 'date-fns/locale';
 
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DashboardChart } from '@/components/dashboard-chart';
+import dynamic from 'next/dynamic';
+const DashboardChart = dynamic(() => import('@/components/dashboard-chart').then(mod => mod.DashboardChart), { ssr: false });
 import { DashboardCalendar } from '@/components/dashboard-calendar';
 import { DashboardLeaderboard } from '@/components/dashboard-leaderboard';
 import { CheckInButton } from '@/components/checkin-button';
@@ -119,10 +120,12 @@ const InfoCard = ({
 export default function DashboardPage() {
   const firestore = useFirestore();
   const { user: currentUser, isUserLoading: isAuthLoading } = useUser();
-  const [selectedMonth, setSelectedMonth] = useState(() => {
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
+  
+  useEffect(() => {
     const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  });
+    setSelectedMonth(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`);
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
 
   const usersCollection = useMemoFirebase(
@@ -146,7 +149,7 @@ export default function DashboardPage() {
   const isLoading = isSchedulesLoading || isUsersLoading || isAuthLoading || isCheckInsLoading;
 
   const { processedScheduleEntries, tableScheduleEntries, backupPersons, coordinatorPersons, currentUserData, todaySchedules } = useMemo(() => {
-    if (!users || !allSchedules) {
+    if (!users || !allSchedules || !selectedMonth) {
         return {
             processedScheduleEntries: [],
             tableScheduleEntries: [],
@@ -277,7 +280,7 @@ export default function DashboardPage() {
   const uniqueScheduleDays = useMemo(() => new Set(processedScheduleEntries.map((entry) => entry.hariTanggal)).size, [processedScheduleEntries]);
   
   const periodText = useMemo(() => {
-    if (!selectedMonth) return '';
+    if (!selectedMonth) return 'Memuat...';
     const [year, month] = selectedMonth.split('-');
     const date = new Date(parseInt(year), parseInt(month) - 1);
     return format(date, "MMMM yyyy", { locale: id });
@@ -611,11 +614,13 @@ export default function DashboardPage() {
                     </div>
                 </TabsContent>
                 <TabsContent value="calendar" className="mt-0">
-                    <DashboardCalendar 
-                        year={parseInt(selectedMonth.split('-')[0])} 
-                        month={parseInt(selectedMonth.split('-')[1])} 
-                        scheduleEntries={processedScheduleEntries} 
-                    />
+                    {selectedMonth && (
+                        <DashboardCalendar 
+                            year={parseInt(selectedMonth.split('-')[0])} 
+                            month={parseInt(selectedMonth.split('-')[1])} 
+                            scheduleEntries={processedScheduleEntries} 
+                        />
+                    )}
                 </TabsContent>
               </Tabs>
             </main>
