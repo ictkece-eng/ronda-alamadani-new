@@ -13,6 +13,7 @@ import {
   useUser,
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { logAdminActivity } from '@/lib/audit-logger';
 import type { Warga } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -118,7 +119,7 @@ const roleBadgeClass: Record<Warga['role'], string> = {
 
 export function UserManagement() {
   const firestore = useFirestore();
-  const { isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
 
@@ -253,13 +254,22 @@ export function UserManagement() {
     };
     const userRef = doc(firestore, 'users', dataToSave.id);
     setDocumentNonBlocking(userRef, dataToSave, { merge: true });
+    
+    if (currentUser) {
+        await logAdminActivity(firestore, user?.email || 'Admin', 'Edit Warga', `Memperbarui data warga: ${values.name}`);
+    } else {
+        await logAdminActivity(firestore, user?.email || 'Admin', 'Tambah Warga', `Menambahkan warga baru: ${values.name}`);
+    }
+
     setIsDialogOpen(false);
     toast({ title: 'Success', description: 'User data saved.' });
   };
 
-  const handleDelete = (userId: string) => {
+  const handleDelete = async (userId: string) => {
     if (!firestore) return;
+    const userToDelete = users?.find(u => u.id === userId);
     deleteDocumentNonBlocking(doc(firestore, 'users', userId));
+    await logAdminActivity(firestore, user?.email || 'Admin', 'Hapus Warga', `Menghapus warga: ${userToDelete?.name || userId}`);
     toast({ title: 'Success', description: 'User deleted.' });
   };
 
