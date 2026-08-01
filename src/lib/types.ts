@@ -102,3 +102,10 @@ export type Announcement = {
     isActive: boolean;
 };
 
+export type AuditLog = {
+  id: string;
+  adminName: string;
+  action: string;
+  details: string;
+  timestamp: string;
+};
