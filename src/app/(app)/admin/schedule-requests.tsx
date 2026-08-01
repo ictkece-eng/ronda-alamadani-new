@@ -14,6 +14,7 @@ import {
   useUser,
 } from '@/firebase';
 import { collection, collectionGroup, doc, query } from 'firebase/firestore';
+import { logAdminActivity } from '@/lib/audit-logger';
 import type { ScheduleRequest, Warga } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -174,10 +175,11 @@ export function ScheduleRequests() {
         setSelectedMonthFilter('');
     };
 
-  const handleUpdateStatus = (request: ScheduleRequest, status: 'approved' | 'rejected' | 'pending') => {
+  const handleUpdateStatus = async (request: ScheduleRequest, status: 'approved' | 'rejected' | 'pending') => {
     if (!firestore) return;
     const requestRef = doc(firestore, 'users', request.userId, 'scheduleRequests', request.id);
     updateDocumentNonBlocking(requestRef, { status });
+    await logAdminActivity(firestore, user?.email || 'Admin', 'Ubah Status Request Jadwal', `Mengubah status request dari ${usersMap.get(request.userId)} menjadi ${status}`);
     toast({ 
       title: 'Status Diperbarui', 
       description: `Permintaan dari ${usersMap.get(request.userId)} kini berstatus ${status}.` 
@@ -195,10 +197,11 @@ export function ScheduleRequests() {
     setIsFormDialogOpen(true);
   };
 
-  const handleDeleteRequest = (request: ScheduleRequest) => {
+  const handleDeleteRequest = async (request: ScheduleRequest) => {
     if (!firestore) return;
     const requestRef = doc(firestore, 'users', request.userId, 'scheduleRequests', request.id);
     deleteDocumentNonBlocking(requestRef);
+    await logAdminActivity(firestore, user?.email || 'Admin', 'Hapus Request Jadwal', `Menghapus request jadwal dari ${usersMap.get(request.userId)}`);
     toast({ 
       title: 'Dihapus', 
       description: `Permintaan dari ${usersMap.get(request.userId)} telah dihapus dari sistem.` 
@@ -237,6 +240,7 @@ export function ScheduleRequests() {
                 requestedScheduleDate: new Date(values.requestedDate).toISOString(),
                 reason: values.reason,
             });
+            await logAdminActivity(firestore, user?.email || 'Admin', 'Edit Request Jadwal', `Mengubah request jadwal dari ${usersMap.get(editingRequest.userId)} ke tanggal ${values.requestedDate}`);
             toast({ title: 'Berhasil', description: 'Permintaan jadwal diperbarui.' });
         } else {
             const requestsCol = collection(firestore, 'users', values.userId, 'scheduleRequests');
@@ -252,6 +256,7 @@ export function ScheduleRequests() {
             };
 
             setDocumentNonBlocking(newDocRef, dataToSave, { merge: true });
+            await logAdminActivity(firestore, user?.email || 'Admin', 'Buat Request Jadwal', `Membuat request jadwal untuk ${usersMap.get(values.userId)} pada tanggal ${values.requestedDate}`);
             toast({ title: 'Berhasil', description: 'Permintaan jadwal berhasil ditambahkan.' });
         }
         
