@@ -54,7 +54,9 @@ export function ReplacementManagement() {
         const [year, month] = selectedMonth.split('-').map(Number);
         
         let filtered = allSchedules.filter(s => {
+            if (!s.date) return false;
             const d = new Date(s.date);
+            if (isNaN(d.getTime())) return false;
             return d.getUTCFullYear() === year && d.getUTCMonth() + 1 === month;
         });
 

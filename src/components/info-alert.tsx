@@ -7,7 +7,7 @@ import { collection } from 'firebase/firestore';
 import type { Announcement } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-export function AnnouncementBanner() {
+export function InfoAlert() {
   const firestore = useFirestore();
   const announcementsRef = React.useMemo(() => firestore ? collection(firestore, 'announcements') : null, [firestore]);
   const { data: announcements, isLoading } = useCollection<Announcement>(announcementsRef);

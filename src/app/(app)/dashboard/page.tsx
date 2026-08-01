@@ -169,7 +169,9 @@ export default function DashboardPage() {
     let todayScheds: RondaSchedule[] = [];
 
     const filteredSchedules = allSchedules.filter(schedule => {
+        if (!schedule.date) return false;
         const scheduleDate = new Date(schedule.date);
+        if (isNaN(scheduleDate.getTime())) return false; // Guard against Invalid Date
         
         // Populate today schedules
         if (scheduleDate.getUTCFullYear() === todayYear && 

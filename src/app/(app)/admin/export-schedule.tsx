@@ -160,7 +160,9 @@ export function ExportSchedule() {
     const [year, month] = selectedMonth.split('-').map(Number);
     
     const filteredSchedules = allSchedules.filter(schedule => {
+        if (!schedule.date) return false;
         const scheduleDate = new Date(schedule.date);
+        if (isNaN(scheduleDate.getTime())) return false;
         return scheduleDate.getUTCFullYear() === year && scheduleDate.getUTCMonth() + 1 === month;
     });
 
