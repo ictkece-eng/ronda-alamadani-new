@@ -82,3 +82,23 @@ export type RondaSchedule = {
     replacementUserId?: string;
     replacementUserName?: string;
 }
+
+export type CheckIn = {
+    id: string;
+    userId: string;
+    userName: string;
+    scheduleId: string;
+    scheduleDate: string; // ISO Date of the schedule
+    checkInTime: string; // ISO DateTime when they checked in
+    location?: string;
+};
+
+export type Announcement = {
+    id: string;
+    title: string;
+    content: string;
+    createdAt: string; // ISO DateTime
+    createdBy: string; // userName or Admin
+    isActive: boolean;
+};
+
