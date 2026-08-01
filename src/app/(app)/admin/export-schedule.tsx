@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -124,10 +124,12 @@ const InfoCard = ({
 export function ExportSchedule() {
   const firestore = useFirestore();
   const { isUserLoading: isAuthLoading } = useUser();
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  });
+    const [selectedMonth, setSelectedMonth] = useState<string>('');
+    
+    useEffect(() => {
+        const today = new Date();
+        setSelectedMonth(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`);
+    }, []);
   const [isExportingPNG, setIsExportingPNG] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -146,7 +148,7 @@ export function ExportSchedule() {
   const isLoading = isSchedulesLoading || isUsersLoading || isAuthLoading;
 
   const { processedScheduleEntries, tableScheduleEntries, backupPersons, coordinatorPersons } = useMemo(() => {
-    if (!users || !allSchedules) {
+    if (!users || !allSchedules || !selectedMonth) {
         return {
             processedScheduleEntries: [],
             tableScheduleEntries: [],
@@ -245,10 +247,10 @@ export function ExportSchedule() {
   const uniqueScheduleDays = useMemo(() => new Set(processedScheduleEntries.map((entry) => entry.hariTanggal)).size, [processedScheduleEntries]);
   
   const periodText = useMemo(() => {
-    if (!selectedMonth) return '';
-    const [year, month] = selectedMonth.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return format(date, "MMMM yyyy", { locale: id });
+        if (!selectedMonth) return '';
+        const [year, month] = selectedMonth.split('-').map(Number);
+        const date = new Date(year, month - 1);
+        return format(date, "MMMM yyyy", { locale: id });
   }, [selectedMonth]);
 
   const handleExportPDF = () => {
