@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, collectionGroup, doc } from 'firebase/firestore';
+import { logAdminActivity } from '@/lib/audit-logger';
+import { useUser } from '@/firebase';
 import type { RondaSchedule, Warga } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -29,6 +31,7 @@ type ReplacementConflict = {
 
 export function ReplacementManagement() {
     const firestore = useFirestore();
+    const { user } = useUser();
     const { toast } = useToast();
     const [selectedMonth, setSelectedMonth] = useState(() => {
         const today = new Date();
@@ -136,7 +139,7 @@ export function ReplacementManagement() {
         ];
     };
 
-    const handleReplacementChange = (schedule: ScheduleWithUserName, newReplacementId: string) => {
+    const handleReplacementChange = async (schedule: ScheduleWithUserName, newReplacementId: string) => {
         if (!firestore) return;
         
         const isClearing = newReplacementId === 'clear' || !newReplacementId;
@@ -164,6 +167,15 @@ export function ReplacementManagement() {
             replacementUserId: isClearing ? null : newReplacementId,
             replacementUserName: isClearing ? null : replacementUser?.name,
         });
+        
+        await logAdminActivity(
+            firestore, 
+            user?.email || 'Admin', 
+            isClearing ? 'Hapus Pengganti Jadwal' : 'Ubah Pengganti Jadwal', 
+            isClearing 
+                ? `Menghapus pengganti untuk ${schedule.userName} pada tanggal ${schedule.date}` 
+                : `Menetapkan ${replacementUser?.name} sebagai pengganti ${schedule.userName} pada tanggal ${schedule.date}`
+        );
 
         toast({ 
             title: isClearing ? 'Pengganti Dihapus' : 'Pengganti Berhasil Dipasang', 
