@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { GenerateScheduleForm } from './generate-schedule-form';
 import { UserManagement } from './user-management';
-import { Users, FileText, GitPullRequest, Download, History, Search, LogOut, Menu, UserCheck, Home, Users2, CalendarClock, Loader2, MapPinned, Megaphone } from 'lucide-react';
+import { Users, FileText, GitPullRequest, Download, History, Search, LogOut, Menu, UserCheck, Home, Users2, CalendarClock, Loader2, MapPinned, Megaphone, Activity } from 'lucide-react';
 import { ScheduleRequests } from './schedule-requests';
 import { ReplacementManagement } from './replacement-management';
 import { ExportSchedule } from './export-schedule';
@@ -18,6 +18,7 @@ import { BlockLocationMap } from './block-location-map';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AnnouncementsManagement } from './announcements-management';
+import { AuditLogs } from './audit-logs';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -116,6 +117,7 @@ export function AdminTabs() {
         { id: 'requests', label: 'Schedule Requests', icon: FileText },
         { id: 'replacements', label: 'Replacements', icon: GitPullRequest },
         { id: 'export', label: 'Export Schedule', icon: Download },
+        { id: 'audit-logs', label: 'Log Aktifitas', icon: Activity },
         { id: 'history', label: 'Schedule History', icon: History },
     ];
 
@@ -159,6 +161,8 @@ export function AdminTabs() {
                         </CardContent>
                     </Card>
                 );
+            case 'audit-logs':
+                return <AuditLogs />;
             case 'history':
                 return <ScheduleHistory />;
             default:
