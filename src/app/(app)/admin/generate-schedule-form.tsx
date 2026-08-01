@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import type { Warga, ScheduleRequest, RondaSchedule } from '@/lib/types';
 import { collection, writeBatch, doc, query, collectionGroup } from 'firebase/firestore';
+import { logAdminActivity } from '@/lib/audit-logger';
 import {
         AlertDialog,
         AlertDialogAction,
@@ -382,6 +383,7 @@ export function GenerateScheduleForm() {
                         }
                 }
                 await batch.commit();
+                await logAdminActivity(firestore, user?.email || 'Admin', 'Generate Jadwal', `Menerbitkan jadwal baru untuk bulan ${month}`);
                 setGeneratedSchedule(null);
                 toast({ title: 'Berhasil!', description: 'Jadwal telah disimpan.' });
         } catch {
@@ -407,6 +409,7 @@ export function GenerateScheduleForm() {
 
                 toDelete.forEach(s => batch.delete(doc(firestore, 'users', s.userId, 'rondaSchedules', s.id)));
                 await batch.commit();
+                await logAdminActivity(firestore, user?.email || 'Admin', 'Hapus Jadwal', `Menghapus jadwal bulan ${month} dari database`);
                 setGeneratedSchedule(null);
                 toast({ title: 'Berhasil!', description: 'Jadwal bulan ini telah dihapus.' });
         } catch {
@@ -491,6 +494,7 @@ export function GenerateScheduleForm() {
                         }
 
                         await batch.commit();
+                        await logAdminActivity(firestore, user?.email || 'Admin', 'Pindah Jadwal', `Memindahkan jadwal dari ${owningUserId} ke ${newUser.name} pada tanggal ${date}`);
                         toast({
                             title: 'Jadwal Dipindahkan',
                             description: `${newUser.name} sekarang menjadi warga ronda aktif pada ${format(new Date(date + 'T00:00:00Z'), 'dd MMM yyyy', { locale: idLocale })}.`,
