@@ -141,8 +141,8 @@ export default function DashboardPage() {
   const { data: allSchedules, isLoading: isSchedulesLoading } = useCollection<RondaSchedule>(schedulesQuery);
   
   const checkInsQuery = useMemoFirebase(
-      () => (firestore ? collection(firestore, 'checkIns') : null),
-      [firestore]
+      () => (firestore && currentUser ? collection(firestore, 'checkIns') : null),
+      [firestore, currentUser]
   );
   const { data: allCheckIns, isLoading: isCheckInsLoading } = useCollection<CheckIn>(checkInsQuery);
 
