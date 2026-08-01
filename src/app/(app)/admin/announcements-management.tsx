@@ -9,12 +9,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useCollection } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { logAdminActivity } from '@/lib/audit-logger';
+import { useUser } from '@/firebase';
 import { Megaphone, Trash2, Edit2, CheckCircle, XCircle } from 'lucide-react';
 import type { Announcement } from '@/lib/types';
 
 export function AnnouncementsManagement() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const { user } = useUser();
   const [title, setTitle] = React.useState('');
   const [content, setContent] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -39,6 +42,7 @@ export function AnnouncementsManagement() {
         createdBy: 'Admin',
         isActive: true,
       });
+      await logAdminActivity(firestore, user?.email || 'Admin', 'Buat Pengumuman', `Membuat pengumuman: ${title.trim()}`);
       toast({ title: 'Berhasil', description: 'Pengumuman berhasil ditambahkan.' });
       setTitle('');
       setContent('');
@@ -55,6 +59,7 @@ export function AnnouncementsManagement() {
       await updateDoc(doc(firestore, 'announcements', id), {
         isActive: !currentStatus
       });
+      await logAdminActivity(firestore, user?.email || 'Admin', 'Ubah Status Pengumuman', `Mengubah status pengumuman (ID: ${id}) menjadi ${!currentStatus ? 'Aktif' : 'Non-aktif'}`);
     } catch (error) {
       toast({ title: 'Gagal', description: 'Tidak dapat mengubah status.', variant: 'destructive' });
     }
@@ -65,6 +70,7 @@ export function AnnouncementsManagement() {
     if (confirm('Yakin ingin menghapus pengumuman ini?')) {
       try {
         await deleteDoc(doc(firestore, 'announcements', id));
+        await logAdminActivity(firestore, user?.email || 'Admin', 'Hapus Pengumuman', `Menghapus pengumuman (ID: ${id})`);
         toast({ title: 'Berhasil', description: 'Pengumuman dihapus.' });
       } catch (error) {
         toast({ title: 'Gagal', description: 'Tidak dapat menghapus pengumuman.', variant: 'destructive' });
