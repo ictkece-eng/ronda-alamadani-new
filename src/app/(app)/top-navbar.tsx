@@ -21,6 +21,8 @@ import {
   } from '@/components/ui/dialog';
 import { LoginForm } from '../login/login-form';
 
+import { ThemeToggle } from '@/components/theme-toggle';
+
 export function TopNavbar() {
     const { user, isUserLoading } = useUser();
     const auth = useAuth();
@@ -48,7 +50,7 @@ export function TopNavbar() {
     
     return (
         <>
-            <header className="navbar navbar-expand-lg fixed-top border-bottom bg-white bg-opacity-75 shadow-sm ronda-navbar">
+            <header className="navbar navbar-expand-lg fixed-top border-bottom bg-background bg-opacity-75 shadow-sm ronda-navbar">
                 <div className="container-xxl px-3 px-lg-4 d-flex align-items-center justify-content-between" style={{ minHeight: '4.5rem' }}>
                     <Link href="/dashboard" className="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary-emphasis mb-0">
                         <UserCheck className="h-6 w-6" />
@@ -56,6 +58,7 @@ export function TopNavbar() {
                     </Link>
                     
                     <div className="d-flex align-items-center gap-2">
+                        <ThemeToggle />
                         {isUserLoading ? (
                             <div className="placeholder-glow">
                                 <span className="placeholder rounded-pill" style={{ width: '5rem', height: '2.25rem' }}></span>
