@@ -2,14 +2,14 @@
 
 import * as React from 'react';
 import { Megaphone, X } from 'lucide-react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Announcement } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export function InfoAlert() {
   const firestore = useFirestore();
-  const announcementsRef = React.useMemo(() => firestore ? collection(firestore, 'announcements') : null, [firestore]);
+  const announcementsRef = useMemoFirebase(() => firestore ? collection(firestore, 'announcements') : null, [firestore]);
   const { data: announcements, isLoading } = useCollection<Announcement>(announcementsRef);
   
   const [dismissed, setDismissed] = React.useState<string[]>([]);

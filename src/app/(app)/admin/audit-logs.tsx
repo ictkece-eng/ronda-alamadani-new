@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Activity, Clock } from 'lucide-react';
 import type { AuditLog } from '@/lib/types';
@@ -11,7 +11,7 @@ import { id } from 'date-fns/locale';
 
 export function AuditLogs() {
   const firestore = useFirestore();
-  const logsRef = React.useMemo(() => {
+  const logsRef = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'auditLogs'), limit(100)); // We sort manually below or can sort in query if we have index
   }, [firestore]);

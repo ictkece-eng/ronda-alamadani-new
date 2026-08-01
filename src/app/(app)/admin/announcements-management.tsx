@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { logAdminActivity } from '@/lib/audit-logger';
 import { useUser } from '@/firebase';
@@ -22,7 +22,7 @@ export function AnnouncementsManagement() {
   const [content, setContent] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const announcementsRef = React.useMemo(() => firestore ? collection(firestore, 'announcements') : null, [firestore]);
+  const announcementsRef = useMemoFirebase(() => firestore ? collection(firestore, 'announcements') : null, [firestore]);
   const { data: announcements, isLoading } = useCollection<Announcement>(announcementsRef);
 
   const handleSubmit = async (e: React.FormEvent) => {
