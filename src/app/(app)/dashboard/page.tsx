@@ -129,14 +129,14 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const usersCollection = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'users') : null),
-    [firestore]
+    () => (firestore && currentUser ? collection(firestore, 'users') : null),
+    [firestore, currentUser]
   );
   const { data: users, isLoading: isUsersLoading } = useCollection<Warga>(usersCollection);
 
   const schedulesQuery = useMemoFirebase(
-      () => (firestore ? collectionGroup(firestore, 'rondaSchedules') : null),
-      [firestore]
+      () => (firestore && currentUser ? collectionGroup(firestore, 'rondaSchedules') : null),
+      [firestore, currentUser]
   );
   const { data: allSchedules, isLoading: isSchedulesLoading } = useCollection<RondaSchedule>(schedulesQuery);
   

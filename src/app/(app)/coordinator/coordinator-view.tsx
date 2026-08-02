@@ -45,8 +45,8 @@ export function CoordinatorView() {
   const { data: requests, isLoading: isRequestsLoading } = useCollection<ScheduleRequest>(requestsQuery);
 
   const usersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'users') : null),
-    [firestore]
+    () => (firestore && user ? collection(firestore, 'users') : null),
+    [firestore, user]
   );
   const { data: users, isLoading: isUsersLoading } = useCollection<Warga>(usersQuery);
 
