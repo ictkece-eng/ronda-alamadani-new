@@ -40,14 +40,14 @@ export function RequestForm() {
   const watchedDate = watch('requestedDate');
 
   const requestsQuery = useMemoFirebase(
-    () => (firestore && user ? query(collectionGroup(firestore, 'scheduleRequests')) : null),
-    [firestore, user]
+    () => (firestore ? query(collectionGroup(firestore, 'scheduleRequests')) : null),
+    [firestore]
   );
   const { data: requests, isLoading: isRequestsLoading } = useCollection<ScheduleRequest>(requestsQuery);
 
   const usersQuery = useMemoFirebase(
-    () => (firestore && user ? collection(firestore, 'users') : null),
-    [firestore, user]
+    () => (firestore ? collection(firestore, 'users') : null),
+    [firestore]
   );
   const { data: users, isLoading: isUsersLoading } = useCollection<Warga>(usersQuery);
 

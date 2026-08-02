@@ -29,9 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import dynamic from 'next/dynamic';
 const DashboardChart = dynamic(() => import('@/components/dashboard-chart').then(mod => mod.DashboardChart), { ssr: false });
 import { DashboardCalendar } from '@/components/dashboard-calendar';
-import { DashboardLeaderboard } from '@/components/dashboard-leaderboard';
-import { CheckInButton } from '@/components/checkin-button';
-import type { CheckIn } from '@/lib/types';
+
 
 export type DashboardScheduleRow = ScheduleEntry & {
   isEmptySchedule?: boolean;
@@ -129,24 +127,18 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const usersCollection = useMemoFirebase(
-    () => (firestore && currentUser ? collection(firestore, 'users') : null),
-    [firestore, currentUser]
+    () => (firestore ? collection(firestore, 'users') : null),
+    [firestore]
   );
   const { data: users, isLoading: isUsersLoading } = useCollection<Warga>(usersCollection);
 
   const schedulesQuery = useMemoFirebase(
-      () => (firestore && currentUser ? collectionGroup(firestore, 'rondaSchedules') : null),
-      [firestore, currentUser]
+      () => (firestore ? collectionGroup(firestore, 'rondaSchedules') : null),
+      [firestore]
   );
   const { data: allSchedules, isLoading: isSchedulesLoading } = useCollection<RondaSchedule>(schedulesQuery);
   
-  const checkInsQuery = useMemoFirebase(
-      () => (firestore && currentUser ? collection(firestore, 'checkIns') : null),
-      [firestore, currentUser]
-  );
-  const { data: allCheckIns, isLoading: isCheckInsLoading } = useCollection<CheckIn>(checkInsQuery);
-
-  const isLoading = isSchedulesLoading || isUsersLoading || isAuthLoading || isCheckInsLoading;
+  const isLoading = isSchedulesLoading || isUsersLoading || isAuthLoading;
 
   const { processedScheduleEntries, tableScheduleEntries, backupPersons, coordinatorPersons, currentUserData, todaySchedules } = useMemo(() => {
     if (!users || !allSchedules || !selectedMonth) {
@@ -305,12 +297,7 @@ export default function DashboardPage() {
                 Semua jadwal ronda bulanan bisa dipantau dan dikelola lebih mudah dalam satu tampilan yang ringkas, jelas, dan nyaman dibaca.
               </p>
 
-              {currentUserData && todaySchedules.some(s => s.userId === currentUserData.id || s.replacementUserId === currentUserData.id) && (
-                <div className="mb-4 bg-background/50 p-3 rounded-xl border max-w-md">
-                    <p className="text-sm font-semibold mb-2">Jadwal Anda Hari Ini!</p>
-                    <CheckInButton user={currentUserData} todaySchedules={todaySchedules} />
-                </div>
-              )}
+
 
               <div className="dashboard-hero-metrics">
                 <div className="dashboard-hero-metric">
@@ -629,7 +616,6 @@ export default function DashboardPage() {
 
             <aside className="lg:col-span-2 space-y-6 animate-in slide-in-from-right-8 duration-700 delay-300 fill-mode-both">
               
-              <DashboardLeaderboard checkIns={allCheckIns || []} />
 
               <InfoCard
                 title="Back Up / Pengganti Ronda"

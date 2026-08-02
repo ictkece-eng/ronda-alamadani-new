@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { usePathname } from 'next/navigation';
 import { TopNavbar } from './top-navbar';
-import { InfoAlert } from '@/components/info-alert';
+
 
 export default function AppLayout({
   children,
@@ -22,7 +22,6 @@ export default function AppLayout({
   // For all other pages, render the standard layout with the TopNavbar
   return (
     <div className="app-shell">
-        <InfoAlert />
         <TopNavbar />
         <main className="pt-5 min-vh-100">
             <div className="container-xxl py-4 mt-4">
