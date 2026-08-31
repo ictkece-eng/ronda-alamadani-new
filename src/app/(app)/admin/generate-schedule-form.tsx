@@ -509,6 +509,85 @@ export function GenerateScheduleForm() {
             }
     };
 
+    const handleRemoveParticipant = async (date: string, userId: string, docId?: string, sourceUserId?: string) => {
+        if (isPreview) {
+            const updated = (generatedSchedule || []).map(day => {
+                if (day.date === date) {
+                    return {
+                        ...day,
+                        participants: day.participants.filter(p => p.userId !== userId)
+                    };
+                }
+                return day;
+            });
+            setGeneratedSchedule(updated);
+            toast({ title: 'Berhasil', description: `Warga dihapus dari pratinjau tanggal ${format(new Date(date + 'T00:00:00Z'), 'dd MMM yyyy', { locale: idLocale })}.` });
+        } else if (docId && firestore) {
+            const owningUserId = sourceUserId || userId;
+            try {
+                const currentScheduleRef = doc(firestore, 'users', owningUserId, 'rondaSchedules', docId);
+                const batch = writeBatch(firestore);
+                batch.delete(currentScheduleRef);
+                await batch.commit();
+                await logAdminActivity(firestore, user?.email || 'Admin', 'Hapus Jadwal Warga', `Menghapus jadwal ${owningUserId} pada tanggal ${date}`);
+                toast({ title: 'Berhasil', description: `Warga dihapus dari jadwal aktif tanggal ${format(new Date(date + 'T00:00:00Z'), 'dd MMM yyyy', { locale: idLocale })}.` });
+            } catch (error) {
+                toast({ title: 'Error', description: 'Gagal menghapus jadwal warga.', variant: 'destructive' });
+            }
+        }
+    };
+
+    const handleAddParticipant = async (date: string, newUserId: string) => {
+        if (!newUserId) return;
+        const newUser = usersIdMap.get(newUserId);
+        if (!newUser) return;
+
+        const targetDay = displayData?.find((day) => day.date === date);
+        const isAlreadyAssignedThatNight = targetDay?.participants.some((participant) => participant.userId === newUserId);
+
+        if (isAlreadyAssignedThatNight) {
+            toast({
+                title: 'Nama Sudah Terdaftar',
+                description: `${newUser.name} sudah terjadwal pada tanggal ini.`,
+                variant: 'destructive',
+            });
+            return;
+        }
+
+        if (isPreview) {
+            const updated = (generatedSchedule || []).map(day => {
+                if (day.date === date) {
+                    return {
+                        ...day,
+                        participants: [...day.participants, { userId: newUser.id, name: newUser.name }].sort((a, b) => a.name.localeCompare(b.name))
+                    };
+                }
+                return day;
+            });
+            setGeneratedSchedule(updated);
+            toast({ title: 'Berhasil', description: `${newUser.name} ditambahkan ke pratinjau tanggal ${format(new Date(date + 'T00:00:00Z'), 'dd MMM yyyy', { locale: idLocale })}.` });
+        } else if (firestore) {
+            try {
+                const batch = writeBatch(firestore);
+                const newScheduleRef = doc(collection(firestore, 'users', newUser.id, 'rondaSchedules'));
+                batch.set(newScheduleRef, {
+                    id: newScheduleRef.id,
+                    userId: newUser.id,
+                    date: new Date(date + 'T00:00:00Z').toISOString(),
+                    startTime: '22:00',
+                    endTime: '06:00',
+                    replacementUserId: null,
+                    replacementUserName: null,
+                });
+                await batch.commit();
+                await logAdminActivity(firestore, user?.email || 'Admin', 'Tambah Jadwal Warga', `Menambahkan jadwal untuk ${newUser.name} pada tanggal ${date}`);
+                toast({ title: 'Berhasil', description: `${newUser.name} ditambahkan ke jadwal aktif tanggal ${format(new Date(date + 'T00:00:00Z'), 'dd MMM yyyy', { locale: idLocale })}.` });
+            } catch (error) {
+                toast({ title: 'Error', description: 'Gagal menambahkan warga ke jadwal.', variant: 'destructive' });
+            }
+        }
+    };
+
     return (
         <div className="row g-4 align-items-start">
             <div className="col-12 col-xl-5">
@@ -622,9 +701,9 @@ export function GenerateScheduleForm() {
                                             <TableCell className="py-2">
                                                 <div className="flex flex-col gap-2">
                                                     {day.participants.length > 0 ? day.participants.map((p, idx) => (
-                                                        <div key={`${day.date}-${p.userId}-${idx}`} className="w-full">
+                                                        <div key={`${day.date}-${p.userId}-${idx}`} className="w-full flex items-center gap-2">
                                                             {isPreview && p.isLocked ? (
-                                                                <div className="d-flex align-items-center justify-content-between gap-2 rounded-3 border border-primary border-opacity-25 bg-primary bg-opacity-10 px-3 py-2">
+                                                                <div className="d-flex align-items-center justify-content-between gap-2 rounded-3 border border-primary border-opacity-25 bg-primary bg-opacity-10 px-3 py-2 flex-grow">
                                                                     <div className="d-flex flex-column">
                                                                         <span className="fw-semibold text-body small">{p.name}</span>
                                                                         <span className="text-muted small">
@@ -642,8 +721,22 @@ export function GenerateScheduleForm() {
                                                                     className={cn('h-8 text-[11px] justify-start', isPreview ? 'bg-white' : 'bg-green-100/30 border-green-200')}
                                                                 />
                                                             )}
+                                                            {!p.isLocked && (
+                                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive flex-shrink-0" onClick={() => handleRemoveParticipant(day.date, p.userId, p.docId, p.sourceUserId)} title="Hapus dari tanggal ini">
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            )}
                                                         </div>
                                                     )) : <span className="text-destructive text-[10px] italic">Warga tidak cukup</span>}
+                                                    <div className="mt-1">
+                                                        <Combobox 
+                                                            value=""
+                                                            onValueChange={(newId) => handleAddParticipant(day.date, newId)}
+                                                            options={userOptions}
+                                                            placeholder="+ Tambah Warga..."
+                                                            className="h-8 text-[11px] justify-start border-dashed bg-transparent"
+                                                        />
+                                                    </div>
                                                 </div>
                                             </TableCell>
                                         </TableRow>
