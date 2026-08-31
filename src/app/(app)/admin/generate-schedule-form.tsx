@@ -103,6 +103,14 @@ export function GenerateScheduleForm() {
         if (monthSchedules.length === 0) return null;
 
         const grouped: { [key: string]: ParticipantInfo[] } = {};
+        
+        // Initialize all days of the month to ensure empty dates are still displayed
+        const daysInMonth = new Date(year, monthNum, 0).getDate();
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dateStr = new Date(Date.UTC(year, monthNum - 1, i)).toISOString().split('T')[0];
+            grouped[dateStr] = [];
+        }
+
         monthSchedules.forEach(s => {
                 const dateStr = new Date(s.date).toISOString().split('T')[0];
                 if (!grouped[dateStr]) grouped[dateStr] = [];
