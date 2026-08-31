@@ -190,100 +190,77 @@ export function AdminTabs() {
     );
 
     return (
-        <div className="d-flex min-vh-100 w-100 flex-column bg-body-tertiary">
-            <header className="sticky-top z-3 border-bottom bg-white bg-opacity-75 shadow-sm backdrop-blur">
-                <div className="container-xxl px-3 px-md-4 d-flex align-items-center gap-3" style={{ minHeight: '4.5rem' }}>
-                 <Sheet>
-                    <SheetTrigger asChild>
-                        <Button size="icon" variant="outline" className="lg:hidden">
-                        <Menu className="h-5 w-5" />
-                        <span className="sr-only">Toggle Menu</span>
-                        </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="w-[300px] sm:max-max-xs">
-                        <SheetTitle className="sr-only">Menu Navigasi</SheetTitle>
-                        <SheetDescription className="sr-only">Pilih menu untuk mengelola sistem ronda</SheetDescription>
-                        <nav className="grid gap-3 text-lg font-medium mt-10">
-                            <div className="flex items-center gap-2 font-bold text-xl text-primary mb-4">
-                                <UserCheck className="h-7 w-7" />
-                                <span>Ronda Planner</span>
-                            </div>
-                            {navItems.map(item => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => { setView(item.id); }}
-                                    className={cn(
-                                        "d-flex items-center gap-3 px-3 py-2 rounded-4 border border-transparent transition-colors text-muted-foreground hover:text-primary hover:bg-primary/5",
-                                        view === item.id && "text-primary bg-primary/10 border-primary-subtle fw-bold"
-                                    )}
-                                >
-                                    <item.icon className="h-5 w-5" />
-                                    {item.label}
-                                </button>
-                            ))}
-                        </nav>
-                    </SheetContent>
-                </Sheet>
+        <div className="d-flex min-vh-100 bg-slate-50">
+            {/* Sidebar Desktop */}
+            <aside className="d-none d-lg-flex flex-column bg-white border-end shadow-sm position-fixed h-100 z-3" style={{ width: '260px' }}>
+                <div className="p-4 border-bottom d-flex align-items-center gap-2">
+                    <div className="rounded-3 bg-primary bg-opacity-10 p-2 text-primary">
+                        <UserCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                        <h6 className="fw-bold text-primary mb-0 leading-none">Ronda Planner</h6>
+                        <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Alam Madani</span>
+                    </div>
+                </div>
+                <div className="flex-grow-1 overflow-y-auto p-3 custom-scrollbar">
+                    <div className="text-[11px] text-slate-400 fw-bold text-uppercase mb-2 px-3 mt-2 tracking-wider">Menu Utama</div>
+                    <MainNav className="d-flex flex-column gap-1" />
+                </div>
+                <div className="p-4 border-top bg-slate-50/50">
+                    <Button variant="outline" className="w-100 justify-content-start text-slate-600 hover:text-destructive hover:bg-red-50 hover:border-red-200" onClick={handleLogout}>
+                        <LogOut className="mr-2 h-4 w-4" /> Keluar
+                    </Button>
+                </div>
+            </aside>
+
+            {/* Main Content Area */}
+            <div className="flex-grow-1 d-flex flex-column w-100" style={{ marginLeft: '0' }} >
+                <style dangerouslySetInnerHTML={{__html: `
+                    @media (min-width: 992px) { .admin-main-content { margin-left: 260px !important; } }
+                    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+                    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+                `}} />
                 
-                <div className="flex items-center gap-2 font-bold text-xl text-primary lg:mr-8">
-                    <UserCheck className="h-7 w-7" />
-                    <span className="hidden sm:inline">Ronda Planner</span>
-                </div>
-
-                 <div className="position-relative flex-grow-1" style={{ maxWidth: '32rem' }}>
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        type="search"
-                        placeholder="Search dashboard..."
-                        className="w-full h-10 rounded-pill border-0 bg-body-tertiary shadow-none ps-5 focus-visible:ring-primary"
-                    />
-                </div>
-
-                 <div className="ms-auto d-flex align-items-center gap-3">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                            variant="ghost"
-                            className="position-relative h-10 w-10 rounded-circle border border-primary border-opacity-10 p-0 overflow-hidden bg-white"
-                            >
-                                <Avatar className="h-full w-full">
-                                    <AvatarImage src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg" alt="User" />
-                                    <AvatarFallback>U</AvatarFallback>
-                                </Avatar>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuLabel className="font-normal">
-                                <div className="flex flex-col space-y-1">
-                                    <p className="text-sm font-medium leading-none">{userData?.name || authUser?.email || 'User'}</p>
-                                    <p className="text-xs leading-none text-muted-foreground uppercase">{userData?.role || 'Admin'}</p>
+                {/* Mobile Header */}
+                <header className="d-lg-none sticky-top z-3 border-bottom bg-white shadow-sm px-3 d-flex align-items-center justify-content-between" style={{ height: '4rem' }}>
+                    <div className="d-flex align-items-center gap-3">
+                         <Sheet>
+                            <SheetTrigger asChild>
+                                <Button size="icon" variant="ghost" className="text-slate-600">
+                                    <Menu className="h-5 w-5" />
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent side="left" className="w-[280px] p-0 flex flex-col">
+                                <div className="p-4 border-bottom d-flex align-items-center gap-2">
+                                    <div className="rounded-3 bg-primary bg-opacity-10 p-2 text-primary">
+                                        <UserCheck className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <SheetTitle className="fw-bold text-primary mb-0 text-base leading-none">Ronda Planner</SheetTitle>
+                                        <SheetDescription className="text-[10px] uppercase tracking-widest">Alam Madani</SheetDescription>
+                                    </div>
                                 </div>
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem disabled>Settings</DropdownMenuItem>
-                            <DropdownMenuItem disabled>Support</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:bg-destructive/10">
-                                <LogOut className="mr-2 h-4 w-4" />
-                                Logout
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                 </div>
-                </div>
-            </header>
+                                <div className="flex-grow-1 overflow-y-auto p-3">
+                                    <div className="text-[11px] text-slate-400 fw-bold text-uppercase mb-2 px-3 tracking-wider">Menu Utama</div>
+                                    <MainNav className="d-flex flex-column gap-1" />
+                                </div>
+                                <div className="p-4 border-top">
+                                    <Button variant="outline" className="w-100 justify-content-start text-slate-600 hover:text-destructive hover:bg-red-50 hover:border-red-200" onClick={handleLogout}>
+                                        <LogOut className="mr-2 h-4 w-4" /> Keluar
+                                    </Button>
+                                </div>
+                            </SheetContent>
+                        </Sheet>
+                        <span className="fw-bold text-slate-700">Admin Panel</span>
+                    </div>
+                </header>
 
-            <div className="hidden lg:block border-bottom bg-white bg-opacity-75 shadow-sm">
-                <div className="container-xxl px-3 px-md-4">
-                    <MainNav />
-                </div>
+                <main className="flex-grow-1 admin-main-content p-3 p-md-4 p-xl-5 transition-all w-100">
+                    <div className="max-w-[1400px] mx-auto w-100">
+                        {renderView()}
+                    </div>
+                </main>
             </div>
-
-            <main className="flex-1 py-4 py-md-5">
-                <div className="container-xxl px-3 px-md-4">
-                    {renderView()}
-                </div>
-            </main>
         </div>
     );
 }
