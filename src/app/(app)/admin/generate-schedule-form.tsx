@@ -146,6 +146,70 @@ export function GenerateScheduleForm() {
                         const [year, monthNum] = month.split('-').map(Number);
                         const daysInMonth = new Date(year, monthNum, 0).getDate();
                         const dailyAssignments: ParticipantInfo[][] = Array.from({ length: daysInMonth }, () => []);
+
+                        if (month === '2026-09') {
+                            const presetSep2026: Record<number, string[]> = {
+                                1: ['Budi Santoso', 'Ari Wibowo'],
+                                2: ['Ali Rahman', 'Iwan Gunawan'],
+                                3: ['Sri Mulyani', 'Budi Prasetyo'],
+                                4: ['Tri Handoko', 'Joko Widodo', 'Supri'],
+                                5: ['Zulkifli', 'Agung Laksono', 'Slamet'],
+                                6: ['Yudi', 'Doni Feriadi'],
+                                7: ['Sumarno', 'Agus Riyanto'],
+                                8: ['Yanto', 'Antonius'],
+                                9: ['Tono', 'Darmawan'],
+                                10: ['Jamil', 'Dedi Haryanto'],
+                                11: ['Bayu', 'Fauzi', 'Eko Prasetyo'],
+                                12: ['Nur Asrul', 'Fahmi', 'Ahmad'],
+                                13: ['Hendra Anwar', 'Ibu Titi'],
+                                14: ['Nuryanto', 'Supriyadi'],
+                                15: ['Aris Munandar', 'Riko Setiawan', 'Aris Munarman'], // Aliased for matching
+                                16: ['Bagus', 'Heru Susanto'],
+                                17: ['Fadillah', 'Joko Purwanto'],
+                                18: ['Bambang K', 'Kusno', 'Syafrudin'],
+                                19: ['Wawan', 'Arif', 'Dody'],
+                                20: ['H. Mashudi', 'Firmansyah'],
+                                21: ['Budi Jatmiko', 'Ruli'],
+                                22: ['Udin Fitrah', 'Arif Rahman'],
+                                23: ['Iwan Junaidi', 'Sunarto'],
+                                24: ['Alfian', 'Romli'],
+                                25: ['M. Ghufron', 'Hermawan', 'Iqbal Fadillah'],
+                                26: ['Faisal Fahmi', 'Hadi', 'Didik'],
+                                27: ['Suhardi', 'Yogi'],
+                                28: ['Ibu Fatimah', 'Herman'],
+                                29: ['Dedi Setyawan', 'Gatot Andhika'],
+                            };
+
+                            const newSchedule: GeneratedSchedule[] = [];
+                            for (let d = 1; d <= daysInMonth; d++) {
+                                const date = new Date(Date.UTC(year, monthNum - 1, d));
+                                const namesForDay = presetSep2026[d] || [];
+                                const participantsForDay: ParticipantInfo[] = [];
+                                
+                                namesForDay.forEach(name => {
+                                    let matchedUser = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+                                    if (!matchedUser) {
+                                        matchedUser = users.find(u => u.name.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(u.name.toLowerCase()));
+                                    }
+                                    if (matchedUser && !participantsForDay.some(p => p.userId === matchedUser?.id)) {
+                                        participantsForDay.push({
+                                            userId: matchedUser.id,
+                                            name: matchedUser.name
+                                        });
+                                    }
+                                });
+
+                                newSchedule.push({
+                                    date: date.toISOString().split('T')[0],
+                                    participants: participantsForDay,
+                                });
+                            }
+                            setGeneratedSchedule(newSchedule);
+                            toast({ title: 'Berhasil!', description: 'Pratinjau jadwal dibuat khusus untuk September 2026 sesuai lampiran.' });
+                            setIsGenerating(false);
+                            return;
+                        }
+
                     const MAX_PARTICIPANTS_PER_DAY = 3;
 
                 const getDayIndex = (dateLike: string | Date) => {
