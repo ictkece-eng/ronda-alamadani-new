@@ -416,7 +416,7 @@ export function ExportSchedule() {
             lineColor: [221, 221, 221]
         },
         columnStyles: { 
-            hariTanggal: { cellWidth: 25, fontStyle: 'bold' },
+            hariTanggal: { cellWidth: 25, fontStyle: 'bold', valign: 'middle' },
             nama: { cellWidth: 'auto' },
             blok: { cellWidth: 8, halign: 'center' },
             noHp: { cellWidth: 20 },
@@ -425,21 +425,34 @@ export function ExportSchedule() {
         alternateRowStyles: {
             fillColor: [248, 249, 250]
         },
+        didParseCell: (data: CellHookData) => {
+            if (data.section === 'body' && data.column.dataKey === 'hariTanggal') {
+                data.cell.text = String(mainTableBody[data.row.index].hariTanggal).split(', ');
+                if (rowSpans[data.row.index] > 1) {
+                    data.cell.text = [];
+                }
+            }
+        },
         didDrawCell: (data: CellHookData) => {
             // This logic handles the vertical merging of date cells
-            if (data.column.dataKey === 'hariTanggal' && rowSpans[data.row.index]) {
+            if (data.section === 'body' && data.column.dataKey === 'hariTanggal' && rowSpans[data.row.index]) {
                 const span = rowSpans[data.row.index];
                 if (span > 1) {
                     doc.rect(data.cell.x, data.cell.y, data.cell.width, data.cell.height * span, 'S');
-                    const textY = data.cell.y + (data.cell.height * span) / 2;
-              const cellText = Array.isArray(data.cell.text) ? data.cell.text.join(' ') : data.cell.text;
-              doc.text(cellText, data.cell.x + data.cell.padding('left'), textY);
+                    const text = String(mainTableBody[data.row.index].hariTanggal);
+                    const textWidth = data.cell.width - data.cell.padding('left') - data.cell.padding('right');
+                    const textLines = text
+                        .split(', ')
+                        .flatMap((line) => doc.splitTextToSize(line, textWidth));
+                    const lineHeight = (data.cell.styles.fontSize * 0.3528) * 1.15;
+                    const textY = data.cell.y + (data.cell.height * span) / 2 - lineHeight * (textLines.length - 1) / 2;
+                    doc.text(textLines, data.cell.x + data.cell.padding('left'), textY);
                 }
             }
         },
          willDrawCell: (data: CellHookData) => {
             // This logic prevents drawing the date cell again for subsequent rows of the same date
-            if (data.column.dataKey === 'hariTanggal' && data.row.index > 0 && mainTableBody[data.row.index].hariTanggal === mainTableBody[data.row.index - 1].hariTanggal) {
+           if (data.section === 'body' && data.column.dataKey === 'hariTanggal' && data.row.index > 0 && mainTableBody[data.row.index].hariTanggal === mainTableBody[data.row.index - 1].hariTanggal) {
                return false;
             }
         }
