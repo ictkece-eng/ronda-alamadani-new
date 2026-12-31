@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button';
 import { FileDown, Calendar as CalendarIcon, Image as ImageIcon, Loader2, Search } from 'lucide-react';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import type { CellHookData } from 'jspdf-autotable';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { format } from 'date-fns';
@@ -357,36 +356,21 @@ export function ExportSchedule() {
     });
 
     // --- Main Schedule Table ---
-    const mainTableBody: any[] = [];
-    const groupedByDate = tableScheduleEntries.reduce((acc, entry) => {
-        (acc[entry.hariTanggal] = acc[entry.hariTanggal] || []).push(entry);
-        return acc;
-    }, {} as Record<string, ExportScheduleRow[]>);
-
-    let rowSpans: { [key: number]: number } = {};
-    let pdfRowIndex = 0;
-    Object.keys(groupedByDate).forEach(date => {
-        const entriesForDate = groupedByDate[date];
-        const isJumat = date.startsWith('Jumat');
-        rowSpans[pdfRowIndex] = entriesForDate.length;
-        
-        entriesForDate.forEach((entry) => {
-            const row: any = {
-                hariTanggal: date,
+    const mainTableBody = tableScheduleEntries.map((entry) => {
+        const row: Record<string, string | { fillColor: number[]; textColor?: number[]; fontStyle?: string }> = {
+            hariTanggal: entry.hariTanggal.replace(', ', '\n'),
             nama: entry.isEmptySchedule ? 'Jadwal Kosong' : entry.nama,
-                blok: entry.blok,
-                noHp: entry.noHp,
-                pengganti: entry.pengganti || '-',
-            };
-          if (entry.isEmptySchedule) {
+            blok: entry.blok,
+            noHp: entry.noHp,
+            pengganti: entry.pengganti || '-',
+        };
+        if (entry.isEmptySchedule) {
             row.styles = { fillColor: [248, 250, 252], textColor: [100, 116, 139], fontStyle: 'italic' };
-          }
-            if (isJumat) {
-                row.styles = { fillColor: [254, 249, 195] };
-            }
-            mainTableBody.push(row);
-            pdfRowIndex++;
-        });
+        }
+        if (entry.hariTanggal.startsWith('Jumat')) {
+            row.styles = { fillColor: [254, 249, 195] };
+        }
+        return row;
     });
     
     doc.autoTable({
@@ -416,7 +400,7 @@ export function ExportSchedule() {
             lineColor: [221, 221, 221]
         },
         columnStyles: { 
-            hariTanggal: { cellWidth: 25, fontStyle: 'bold', valign: 'middle' },
+            hariTanggal: { cellWidth: 30, fontStyle: 'bold', valign: 'top' },
             nama: { cellWidth: 'auto' },
             blok: { cellWidth: 8, halign: 'center' },
             noHp: { cellWidth: 20 },
@@ -425,37 +409,6 @@ export function ExportSchedule() {
         alternateRowStyles: {
             fillColor: [248, 249, 250]
         },
-        didParseCell: (data: CellHookData) => {
-            if (data.section === 'body' && data.column.dataKey === 'hariTanggal') {
-                data.cell.text = String(mainTableBody[data.row.index].hariTanggal).split(', ');
-                if (rowSpans[data.row.index] > 1) {
-                    data.cell.text = [];
-                }
-            }
-        },
-        didDrawCell: (data: CellHookData) => {
-            // This logic handles the vertical merging of date cells
-            if (data.section === 'body' && data.column.dataKey === 'hariTanggal' && rowSpans[data.row.index]) {
-                const span = rowSpans[data.row.index];
-                if (span > 1) {
-                    doc.rect(data.cell.x, data.cell.y, data.cell.width, data.cell.height * span, 'S');
-                    const text = String(mainTableBody[data.row.index].hariTanggal);
-                    const textWidth = data.cell.width - data.cell.padding('left') - data.cell.padding('right');
-                    const textLines = text
-                        .split(', ')
-                        .flatMap((line) => doc.splitTextToSize(line, textWidth));
-                    const lineHeight = (data.cell.styles.fontSize * 0.3528) * 1.15;
-                    const textY = data.cell.y + (data.cell.height * span) / 2 - lineHeight * (textLines.length - 1) / 2;
-                    doc.text(textLines, data.cell.x + data.cell.padding('left'), textY);
-                }
-            }
-        },
-         willDrawCell: (data: CellHookData) => {
-            // This logic prevents drawing the date cell again for subsequent rows of the same date
-           if (data.section === 'body' && data.column.dataKey === 'hariTanggal' && data.row.index > 0 && mainTableBody[data.row.index].hariTanggal === mainTableBody[data.row.index - 1].hariTanggal) {
-               return false;
-            }
-        }
     });
 
     doc.save(`jadwal-ronda-${selectedMonth}.pdf`);
