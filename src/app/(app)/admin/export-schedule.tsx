@@ -356,21 +356,22 @@ export function ExportSchedule() {
     });
 
     // --- Main Schedule Table ---
-    const mainTableBody = tableScheduleEntries.map((entry) => {
-        const row: Record<string, string | { fillColor: number[]; textColor?: number[]; fontStyle?: string }> = {
-            hariTanggal: entry.hariTanggal.replace(', ', '\n'),
+    const mainTableBody = tableScheduleEntries.map((entry, index) => {
+        const isFirstRowForDate = index === 0 || tableScheduleEntries[index - 1].hariTanggal !== entry.hariTanggal;
+        const rowSpan = isFirstRowForDate ? countConsecutiveDates(tableScheduleEntries, index) : 1;
+        return {
+            hariTanggal: isFirstRowForDate
+                ? { content: entry.hariTanggal.replace(', ', '\n'), rowSpan }
+                : '',
             nama: entry.isEmptySchedule ? 'Jadwal Kosong' : entry.nama,
             blok: entry.blok,
             noHp: entry.noHp,
             pengganti: entry.pengganti || '-',
+            ...(entry.isEmptySchedule && !entry.hariTanggal.startsWith('Jumat')
+                ? { styles: { fillColor: [248, 250, 252], textColor: [100, 116, 139], fontStyle: 'italic' } }
+                : {}),
+            ...(entry.hariTanggal.startsWith('Jumat') ? { styles: { fillColor: [254, 249, 195] } } : {}),
         };
-        if (entry.isEmptySchedule) {
-            row.styles = { fillColor: [248, 250, 252], textColor: [100, 116, 139], fontStyle: 'italic' };
-        }
-        if (entry.hariTanggal.startsWith('Jumat')) {
-            row.styles = { fillColor: [254, 249, 195] };
-        }
-        return row;
     });
     
     doc.autoTable({
@@ -400,7 +401,7 @@ export function ExportSchedule() {
             lineColor: [221, 221, 221]
         },
         columnStyles: { 
-            hariTanggal: { cellWidth: 30, fontStyle: 'bold', valign: 'top' },
+            hariTanggal: { cellWidth: 30, fontStyle: 'bold', valign: 'middle' },
             nama: { cellWidth: 'auto' },
             blok: { cellWidth: 8, halign: 'center' },
             noHp: { cellWidth: 20 },
